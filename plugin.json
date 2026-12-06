@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "giky-dcc-studio-review",
+  "version": "0.1.0",
+  "description": "Twenty host-neutral production review workflows and a local recorded-media-quote checker.",
+  "author": {"name": "Giky API", "url": "https://gikyapi.com/"},
+  "homepage": "https://gikyapi.com/",
+  "repository": "https://github.com/shisan12323/giky-dcc-studio-review",
+  "keywords": ["production", "creative-review", "pricing", "dcc"]
+}

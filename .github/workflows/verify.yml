@@ -1,0 +1,44 @@
+name: Native DCC-MCP Studio Review package verification
+on:
+  push:
+    branches: [main]
+    paths: ['skills/**', 'plugin.json', 'verify_installed.py', '.github/workflows/verify.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Prepare the DCCMCP release and pinned Core SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 60 https://github.com/dcc-mcp/dcc-mcp-cli/releases/download/v0.23.4/dccmcp-linux-x86_64 -o "$RUNNER_TEMP/dccmcp"
+          echo "f87896a40bc60987238e18549a56c0422cf2cfabe2c0e5ae07c82829b903dc1e  $RUNNER_TEMP/dccmcp" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/dccmcp"
+          python -m pip install --disable-pip-version-check 'dcc-mcp-core==0.22.5' 'dcc-mcp-server==0.22.5'
+      - name: Install the exact Git commit using the actual CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/dcc-home"
+          export HOME="$RUNNER_TEMP/dcc-home"
+          export DCC_MCP_MARKETPLACE_NO_DEFAULT_SOURCES=1
+          export DCC_MCP_MARKETPLACE_INSTALL_ROOT="$RUNNER_TEMP/skills-install"
+          export DCC_MCP_MARKETPLACE_SOURCES_FILE="$HOME/sources.json"
+          "$RUNNER_TEMP/dccmcp" --version
+          "$RUNNER_TEMP/dccmcp" --no-update-maintenance marketplace add-repo "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --dcc blender
+      - name: Lint and run installed content without access to the network
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo unshare -n -- runuser -u "$(id -un)" -- env -i \
+            HOME="$RUNNER_TEMP/dcc-home" PATH="$(dirname "$(command -v python)"):/usr/bin:/bin" \
+            bash -c 'set -e; "$1" --no-update-maintenance lint skills; python verify_installed.py "$2"' verify "$RUNNER_TEMP/dccmcp" "$RUNNER_TEMP/skills-install"
