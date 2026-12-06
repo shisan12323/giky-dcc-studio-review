@@ -37,12 +37,13 @@ def run(values):
         [sys.executable, str(tool)], input=json.dumps(values), text=True, capture_output=True, timeout=15,
     )
     decoded = json.loads(result.stdout)
-    data = decoded.get("data") or decoded.get("result") or decoded
+    data = decoded.get("context", {})
     return result.returncode, decoded, data
 
 
 code, envelope, quote = run(params)
 assert code == 0 and envelope["success"] is True, envelope
+assert "total_usd" in quote, envelope
 assert Decimal(quote["total_usd"]) == Decimal("2.824"), quote
 assert Decimal(quote["remaining_usd"]) == Decimal("0.176")
 assert quote["billable_images"] == 2 and quote["within_cap"] is True
